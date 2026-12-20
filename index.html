@@ -324,10 +324,12 @@
     }
 
     var target = caretRectAt(ta.selectionStart);
-    var dist = cur ? Math.hypot(target.x - cur.x, target.y - cur.y) : 0;
+    var dxAbs = cur ? Math.abs(target.x - cur.x) : 0;
+    var dyAbs = cur ? Math.abs(target.y - cur.y) : 0;
 
-    // أول ظهور، أو التبديل لوضع «بيقفز»، أو قفزة كبيرة (دوس بعيد جوه النص): من غير حركة
-    var animate = smooth && cur !== null && dist <= 150;
+    // مفيش حركة في الحالات دي: أول ظهور، وضع «بيقفز»،
+    // قفزة أفقية بعيدة (دوس بعيد جوه النص)، أو لفّ سطر (المؤشر بينزل من آخر سطر لأول سطر جديد)
+    var animate = smooth && cur !== null && dxAbs <= 80 && !(dyAbs > 1 && dxAbs > 40);
 
     show();
     place(target, animate);
