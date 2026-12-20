@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f5f2">
+<title>المؤشر السلس — تجربة</title>
+<style>
+  :root{
+    --bg:#f5f5f2;
+    --card:#ffffff;
+    --ink:#14181b;
+    --muted:#6f7679;
+    --line:#e4e6e3;
+    --accent:#0f7a6c;
+    --accent-soft:#e8f2f0;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Naskh Arabic","Noto Sans Arabic",Tahoma,Arial,sans-serif;
+    font-size:16px;
+    line-height:1.6;
+    -webkit-text-size-adjust:100%;
+    min-height:100vh;
+    padding:26px 18px 40px;
+  }
+  .wrap{max-width:440px;margin:0 auto}
+  header{margin:0 2px 18px}
+  h1{
+    margin:0 0 6px;
+    font-size:21px;
+    font-weight:700;
+    letter-spacing:-.2px;
+  }
+  .sub{
+    margin:0;
+    font-size:14px;
+    color:var(--muted);
+    line-height:1.65;
+  }
+  .card{
+    background:var(--card);
+    border-radius:18px;
+    padding:6px;
+    box-shadow:0 1px 2px rgba(20,24,27,.05),0 10px 26px -18px rgba(20,24,27,.35);
+  }
+  .field{
+    position:relative;
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:14px 16px;
+    background:var(--card);
+    transition:border-color .18s ease, box-shadow .18s ease;
+  }
+  .field.is-focus{
+    border-color:var(--accent);
+    box-shadow:0 0 0 3px var(--accent-soft);
+  }
+  textarea{
+    display:block;
+    width:100%;
+    min-height:29px;
+    margin:0;
+    padding:0;
+    border:0;
+    outline:0;
+    background:transparent;
+    resize:none;
+    overflow:hidden;
+    font:inherit;
+    font-size:17px;
+    line-height:1.7;
+    color:var(--ink);
+    letter-spacing:0;
+    -webkit-appearance:none;
+    appearance:none;
+  }
+  html.has-js textarea{caret-color:transparent}
+  textarea::placeholder{color:#a6adad}
+  .mirror{
+    position:absolute;
+    left:0;top:0;
+    width:100%;height:100%;
+    padding:14px 16px;
+    border:0;
+    font:inherit;
+    font-size:17px;
+    line-height:1.7;
+    letter-spacing:0;
+    white-space:pre-wrap;
+    overflow-wrap:break-word;
+    word-break:normal;
+    text-align:start;
+    visibility:hidden;
+    pointer-events:none;
+    user-select:none;
+  }
+  .caret{
+    position:absolute;
+    left:0;top:0;
+    width:2px;
+    height:20px;
+    background:var(--accent);
+    border-radius:2px;
+    transform:translate3d(0,0,0);
+    will-change:transform;
+    opacity:1;
+    pointer-events:none;
+    transition:transform 110ms cubic-bezier(.16,1,.3,1), opacity 140ms linear;
+  }
+  .caret.no-anim{transition:opacity 140ms linear}
+  .caret.is-hidden{opacity:0}
+  @keyframes caretBlink{
+    0%,44%{opacity:1}
+    64%{opacity:.22}
+    84%,100%{opacity:1}
+  }
+  .caret.blink{animation:caretBlink 1.6s ease-in-out infinite}
+  .toggle-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    margin:20px 2px 0;
+  }
+  .toggle-label{
+    font-size:14px;
+    color:var(--muted);
+  }
+  .seg{
+    display:inline-flex;
+    padding:3px;
+    gap:2px;
+    background:#eceded;
+    border-radius:12px;
+  }
+  .seg-btn{
+    -webkit-appearance:none;
+    appearance:none;
+    border:0;
+    background:transparent;
+    color:var(--muted);
+    font:inherit;
+    font-size:14px;
+    font-weight:600;
+    padding:7px 16px;
+    border-radius:9px;
+    cursor:pointer;
+    transition:background .16s ease, color .16s ease, box-shadow .16s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .seg-btn.is-on{
+    background:var(--card);
+    color:var(--accent);
+    box-shadow:0 1px 2px rgba(20,24,27,.12);
+  }
+  .seg-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .hint{
+    margin:16px 2px 0;
+    font-size:13.5px;
+    line-height:1.75;
+    color:var(--muted);
+  }
+  .hint b{color:var(--ink);font-weight:600}
+  .try{
+    margin:14px 2px 0;
+    font-size:13px;
+    line-height:1.8;
+    color:var(--muted);
+  }
+  @media (prefers-reduced-motion: reduce){
+    .caret{transition:opacity 140ms linear}
+    .caret.blink{animation:none}
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1>المؤشر بيتحرك سلس</h1>
+    <p class="sub">صندوق كتابة حقيقي. اكتب فيه وشوف المؤشر بيمشي من حرف لحرف بدل ما ينط فجأة.</p>
+  </header>
+
+  <section class="card">
+    <div class="field" id="field">
+      <div class="mirror" id="mirror" aria-hidden="true"></div>
+      <textarea id="ta" dir="auto" rows="1" spellcheck="false" autocapitalize="sentences" placeholder="اكتب هنا… عربي أو إنجليزي"></textarea>
+      <div class="caret" id="caret" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <div class="toggle-row">
+    <span class="toggle-label">حركة المؤشر</span>
+    <div class="seg" role="group" aria-label="حركة المؤشر">
+      <button type="button" class="seg-btn is-on" id="btn-smooth" aria-pressed="true">سلس</button>
+      <button type="button" class="seg-btn" id="btn-jump" aria-pressed="false">بيقفز</button>
+    </div>
+  </div>
+
+  <p class="hint" id="hint">دلوقتي المؤشر بيمشي <b>سلس</b>: بيزحف مسافة قصيرة مع كل حرف، فعينك بتلاقيه على طول.</p>
+
+  <p class="try">جرّب: اكتب في النص، امسح حرف، كمّل لحد ما السطر يتلف، ودوس في مكان تاني جوه النص.</p>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var ta = document.getElementById('ta');
+  var mirror = document.getElementById('mirror');
+  var caret = document.getElementById('caret');
+  var field = document.getElementById('field');
+  var hint = document.getElementById('hint');
+  var btnSmooth = document.getElementById('btn-smooth');
+  var btnJump = document.getElementById('btn-jump');
+
+  document.documentElement.classList.add('has-js');
+
+  var reduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)').matches : false;
+  var smooth = !reduce;
+  var cur = null;              // آخر مكان ظهر فيه المؤشر {x, y, h}
+  var glyphH = 20;
+  var raf = 0;
+  var pending = false;
+
+  /* ---------- قياس ارتفاع الحرف ---------- */
+  (function measureGlyph() {
+    var probe = document.createElement('span');
+    probe.textContent = 'Mg';
+    probe.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;white-space:pre;font:inherit;font-size:17px;line-height:1.7;';
+    field.appendChild(probe);
+    var h = probe.getBoundingClientRect().height;
+    field.removeChild(probe);
+    if (h > 4) glyphH = h;
+  })();
+
+  /* ---------- مطابقة ارتفاع الصندوق مع النص ---------- */
+  function fit() {
+    ta.style.height = 'auto';
+    var h = ta.scrollHeight;
+    ta.style.height = h + 'px';
+  }
+
+  /* ---------- مكان المؤشر الحقيقي جوه النص ---------- */
+  function caretRectAt(pos) {
+    var cs = getComputedStyle(mirror);
+    mirror.style.direction = getComputedStyle(ta).direction;
+
+    var text = ta.value;
+    mirror.textContent = text;
+
+    var padL = parseFloat(cs.paddingLeft) || 0;
+    var padT = parseFloat(cs.paddingTop) || 0;
+
+    if (!text.length) {
+      return { x: padL, y: padT, h: glyphH };
+    }
+
+    var node = mirror.firstChild;
+    var len = node.nodeValue.length;
+    var p = Math.min(Math.max(pos, 0), len);
+
+    var range = document.createRange();
+    range.setStart(node, p);
+    range.setEnd(node, p);
+
+    var r = range.getBoundingClientRect();
+    var mr = mirror.getBoundingClientRect();
+
+    if (!r || (!r.height && !r.width)) {
+      return { x: padL, y: padT, h: glyphH };
+    }
+
+    return {
+      x: r.left - mr.left,
+      y: r.top - mr.top,
+      h: r.height || glyphH
+    };
+  }
+
+  /* ---------- رسم المؤشر ---------- */
+  function place(target, animate) {
+    var t = 'translate3d(' + (target.x - 1) + 'px,' + target.y + 'px,0)';
+    caret.style.height = target.h + 'px';
+
+    if (!animate) {
+      var prev = caret.style.transition;
+      caret.style.transition = 'none';
+      caret.style.transform = t;
+      void caret.offsetWidth;
+      caret.style.transition = prev || '';
+    } else {
+      caret.style.transition = '';
+      caret.style.transform = t;
+    }
+    cur = target;
+  }
+
+  function restartBlink() {
+    caret.classList.remove('blink');
+    void caret.offsetWidth;
+    caret.classList.add('blink');
+  }
+
+  function show() {
+    caret.classList.remove('is-hidden');
+  }
+  function hide() {
+    caret.classList.remove('blink');
+    caret.classList.add('is-hidden');
+  }
+
+  function update() {
+    var active = document.activeElement === ta;
+    var hasSelection = ta.selectionStart !== ta.selectionEnd;
+
+    if (!active || hasSelection) {
+      hide();
+      return;
+    }
+
+    var target = caretRectAt(ta.selectionStart);
+    var dist = cur ? Math.hypot(target.x - cur.x, target.y - cur.y) : 0;
+
+    // أول ظهور، أو التبديل لوضع «بيقفز»، أو قفزة كبيرة (دوس بعيد جوه النص): من غير حركة
+    var animate = smooth && cur !== null && dist <= 150;
+
+    show();
+    place(target, animate);
+    restartBlink();
+  }
+
+  function schedule() {
+    if (pending) return;
+    pending = true;
+    raf = requestAnimationFrame(function () {
+      pending = false;
+      raf = 0;
+      fit();
+      update();
+    });
+  }
+
+  /* ---------- الوضعين ---------- */
+  function setMode(next) {
+    smooth = next;
+    var on = document.getElementById(next ? 'btn-smooth' : 'btn-jump');
+    var off = document.getElementById(next ? 'btn-jump' : 'btn-smooth');
+    on.classList.add('is-on');
+    on.setAttribute('aria-pressed', 'true');
+    off.classList.remove('is-on');
+    off.setAttribute('aria-pressed', 'false');
+
+    caret.classList.toggle('no-anim', !smooth);
+
+    hint.innerHTML = smooth
+      ? 'دلوقتي المؤشر بيمشي <b>سلس</b>: بيزحف مسافة قصيرة مع كل حرف، فعينك بتلاقيه على طول.'
+      : 'دلوقتي المؤشر <b>بيقفز</b> زي العادي: بيلحق الحرف من غير أي حركة بينهم.';
+
+    if (smooth) {
+      caret.classList.remove('no-anim');
+    } else {
+      caret.classList.add('no-anim');
+    }
+
+    // نعيد ضبط المكان فورًا عشان الفرق يبان من أول ضغطة
+    if (document.activeElement === ta && ta.selectionStart === ta.selectionEnd) {
+      var t = caretRectAt(ta.selectionStart);
+      place(t, false);
+      restartBlink();
+      show();
+    }
+  }
+
+  btnSmooth.addEventListener('click', function () { setMode(true); });
+  btnJump.addEventListener('click', function () { setMode(false); });
+
+  /* ---------- الأحداث ---------- */
+  ta.addEventListener('input', function () { fit(); schedule(); });
+  ta.addEventListener('keyup', schedule);
+  ta.addEventListener('click', schedule);
+  ta.addEventListener('select', schedule);
+  ta.addEventListener('focus', function () {
+    field.classList.add('is-focus');
+    cur = null;
+    schedule();
+  });
+  ta.addEventListener('blur', function () {
+    field.classList.remove('is-focus');
+    hide();
+  });
+  document.addEventListener('selectionchange', function () {
+    if (document.activeElement === ta) schedule();
+  });
+  window.addEventListener('resize', function () { fit(); cur = null; schedule(); });
+  window.addEventListener('scroll', function () { if (document.activeElement === ta) schedule(); }, { passive: true });
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () { cur = null; schedule(); });
+  }
+
+  fit();
+  if (reduce) setMode(false);
+
+  // خطاف صغير للاختبار الآلي
+  function rectOf(r) {
+    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+  }
+
+  window.__caret = {
+    state: function () {
+      return {
+        x: cur ? cur.x : null,
+        y: cur ? cur.y : null,
+        smooth: smooth,
+        sel: ta.selectionStart,
+        selEnd: ta.selectionEnd,
+        hidden: caret.classList.contains('is-hidden'),
+        box: rectOf(caret.getBoundingClientRect()),
+        field: rectOf(field.getBoundingClientRect()),
+        target: (function () {
+          var r = caretRectAt(ta.selectionStart);
+          return { x: r.x, y: r.y, h: r.h };
+        })(),
+        scrollH: ta.scrollHeight,
+        lines: Math.round(ta.scrollHeight / parseFloat(getComputedStyle(ta).lineHeight))
+      };
+    },
+    set: function (pos) {
+      ta.focus();
+      ta.setSelectionRange(pos, pos);
+      schedule();
+    }
+  };
+})();
+</script>
+</body>
+</html>
